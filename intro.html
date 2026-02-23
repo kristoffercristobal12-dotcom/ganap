@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LUTRINA – TRIDUO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green-dark: #1a4a2e;
+      --green-mid: #2d7a4f;
+      --gold: #e8b84b;
+      --gold-light: #f5d88e;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { overflow-x: hidden; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--green-dark);
+    }
+
+    /* CANVAS */
+    #petals {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      background: #1a4a2e;
+    }
+
+    /* VIDEO BACKGROUND */
+    .hero-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      opacity: 0.55;
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, rgba(26,74,46,0.82) 0%, rgba(45,122,79,0.65) 50%, rgba(232,184,75,0.2) 100%);
+      z-index: 1;
+    }
+
+    /* Re-stack all hero children above overlay */
+    .hero .watermark,
+    .hero .circle-frame,
+    .hero .deco-line,
+    .hero-content,
+    .parish-badge,
+    .scroll-hint {
+      z-index: 2;
+    }
+
+    /* Big watermark text behind everything */
+    .watermark {
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(4em, 18vw, 14em);
+      font-weight: 700;
+      color: rgba(255,255,255,0.07);
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: -0.02em;
+    }
+
+    /* Circle frame behind the image */
+    .circle-frame {
+      position: absolute;
+      width: min(70vw, 600px);
+      height: min(70vw, 600px);
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 0;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 24px;
+    }
+
+    .hero-sub {
+      font-size: 0.78em;
+      letter-spacing: 0.38em;
+      text-transform: uppercase;
+      color: var(--gold-light);
+      margin-bottom: 16px;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.7s 0.3s forwards;
+    }
+
+    .hero-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(5em, 16vw, 11em);
+      font-weight: 700;
+      color: #fff;
+      line-height: 0.88;
+      margin-bottom: 18px;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeUp 0.8s 0.5s forwards;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-title em {
+      display: block;
+      color: var(--gold);
+      font-style: italic;
+      font-size: 0.55em;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-tagline {
+      font-size: clamp(0.85em, 1.8vw, 1.1em);
+      color: rgba(255,255,255,0.8);
+      font-weight: 300;
+      max-width: 420px;
+      margin: 0 auto 36px;
+      line-height: 1.65;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.7s 0.75s forwards;
+    }
+
+    .cta-btn {
+      display: inline-block;
+      padding: 16px 40px;
+      background: var(--gold);
+      color: var(--green-dark);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.88em;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: 50px;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 0.7s 1s forwards;
+      transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+      box-shadow: 0 6px 24px rgba(232,184,75,0.3);
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 36px rgba(232,184,75,0.45);
+      background: #f5ca6a;
+    }
+
+    /* Scroll hint */
+    .scroll-hint {
+      position: absolute;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      font-size: 0.65em;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      animation: bounce 2.2s infinite;
+      opacity: 0;
+      animation: fadeIn 1s 1.5s forwards, bounce 2.2s 2.5s infinite;
+    }
+
+    /* Decorative lines */
+    .deco-line {
+      position: absolute;
+      width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.2), transparent);
+      opacity: 0;
+      animation: fadeIn 1.2s 1.2s forwards;
+    }
+    .deco-line.left  { left: 60px; top: 15%; height: 60%; }
+    .deco-line.right { right: 60px; top: 20%; height: 55%; }
+
+    /* Parish name badge */
+    .parish-badge {
+      position: absolute;
+      bottom: 80px;
+      right: 40px;
+      z-index: 3;
+      text-align: right;
+      opacity: 0;
+      animation: fadeIn 0.8s 1.3s forwards;
+    }
+    .parish-badge span {
+      display: block;
+      font-size: 0.7em;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+    }
+    .parish-badge strong {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05em;
+      color: rgba(255,255,255,0.6);
+      font-weight: 700;
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(8px); }
+    }
+
+    /* =====================
+       RESPONSIVE – TABLET
+       ===================== */
+    @media (max-width: 768px) {
+      .hero-title {
+        font-size: clamp(4em, 20vw, 7em);
+      }
+      .hero-tagline {
+        font-size: 1em;
+        max-width: 320px;
+      }
+      .deco-line.left  { left: 24px; }
+      .deco-line.right { right: 24px; }
+      .parish-badge {
+        bottom: 60px;
+        right: 20px;
+      }
+      .watermark {
+        font-size: clamp(3em, 14vw, 9em);
+      }
+    }
+
+    /* =====================
+       RESPONSIVE – MOBILE
+       ===================== */
+    @media (max-width: 480px) {
+      .hero-sub {
+        font-size: 0.65em;
+        letter-spacing: 0.22em;
+      }
+      .hero-title {
+        font-size: clamp(3.5em, 22vw, 5.5em);
+        line-height: 0.85;
+        margin-bottom: 14px;
+      }
+      .hero-tagline {
+        font-size: 0.88em;
+        max-width: 280px;
+        margin-bottom: 28px;
+      }
+      .cta-btn {
+        padding: 14px 30px;
+        font-size: 0.82em;
+      }
+      .deco-line { display: none; }
+      .parish-badge {
+        bottom: 50px;
+        right: 16px;
+      }
+      .parish-badge strong { font-size: 0.9em; }
+      .watermark {
+        font-size: clamp(2.5em, 16vw, 6em);
+        bottom: -5px;
+      }
+      .circle-frame {
+        width: 85vw;
+        height: 85vw;
+      }
+      .scroll-hint { bottom: 18px; font-size: 0.55em; }
+    }
+
+    /* =====================
+       RESPONSIVE – VERY SMALL
+       ===================== */
+    @media (max-width: 360px) {
+      .hero-title { font-size: clamp(3em, 20vw, 4.5em); }
+      .hero-tagline { display: none; }
+      .parish-badge { display: none; }
+    }
+
+    /* =====================
+       WELCOME FRAME
+       ===================== */
+    .welcome-frame {
+      position: relative;
+      background: #fdf8f0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 80px 40px;
+    }
+
+    .wf-bg-text {
+      position: absolute;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(6em, 20vw, 18em);
+      font-weight: 700;
+      color: rgba(45,122,79,0.04);
+      user-select: none;
+      pointer-events: none;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      letter-spacing: -0.02em;
+    }
+
+    .wf-inner {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      max-width: 1000px;
+      width: 100%;
+      align-items: center;
+    }
+
+    /* Photo side */
+    .wf-photo-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .wf-photo-border {
+      position: absolute;
+      width: calc(100% - 20px);
+      height: calc(100% - 20px);
+      top: 20px; left: 20px;
+      border-radius: 28px;
+      border: 2px solid rgba(45,122,79,0.2);
+      z-index: 0;
+    }
+
+    .wf-photo {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 3/4;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #e8f5ee;
+      box-shadow: 0 20px 60px rgba(26,74,46,0.18);
+      z-index: 1;
+    }
+
+    .wf-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Show placeholder when img fails */
+    .wf-photo-placeholder {
+      display: none;
+      position: absolute;
+      inset: 0;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(160deg, #e8f5ee, #d4eddd);
+      color: #2d7a4f;
+      gap: 16px;
+    }
+
+    .wf-photo.no-img img { display: none; }
+    .wf-photo.no-img .wf-photo-placeholder {
+      display: flex;
+    }
+
+    .wf-ph-icon { font-size: 4em; }
+    .wf-photo-placeholder p { font-size: 0.85em; line-height: 1.6; color: #2d7a4f; }
+    .wf-photo-placeholder strong { color: #1a4a2e; }
+
+    .wf-photo-tag {
+      margin-top: 16px;
+      font-size: 0.72em;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: #2d7a4f;
+      font-weight: 500;
+    }
+
+    /* Text side */
+    .wf-text { position: relative; z-index: 2; }
+
+    .wf-eyebrow {
+      font-size: 0.75em;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #e8b84b;
+      font-weight: 500;
+      margin-bottom: 14px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s 0.1s, transform 0.7s 0.1s;
+    }
+
+    .wf-name {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2em, 4vw, 3.4em);
+      font-weight: 700;
+      color: #1a4a2e;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s 0.2s, transform 0.7s 0.2s;
+    }
+
+    .wf-desc {
+      font-size: 0.97em;
+      line-height: 1.8;
+      color: #4a4a4a;
+      margin-bottom: 24px;
+      max-width: 420px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s 0.3s, transform 0.7s 0.3s;
+    }
+
+    .wf-divider {
+      width: 48px;
+      height: 2px;
+      background: linear-gradient(90deg, #2d7a4f, #e8b84b);
+      border-radius: 2px;
+      margin-bottom: 20px;
+      opacity: 0;
+      transition: opacity 0.7s 0.4s;
+    }
+
+    .wf-quote {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1em;
+      color: #6b6b6b;
+      line-height: 1.6;
+      margin-bottom: 36px;
+      padding-left: 16px;
+      border-left: 3px solid #e8b84b;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.7s 0.45s, transform 0.7s 0.45s;
+    }
+
+    .wf-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 36px;
+      background: #1a4a2e;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.9em;
+      letter-spacing: 0.06em;
+      border-radius: 50px;
+      transition: transform 0.3s, box-shadow 0.3s, background 0.3s;
+      box-shadow: 0 6px 24px rgba(26,74,46,0.25);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.7s 0.55s, transform 0.7s 0.55s, background 0.3s, box-shadow 0.3s;
+    }
+
+    .wf-btn:hover {
+      background: #2d7a4f;
+      transform: translateY(-3px);
+      box-shadow: 0 12px 32px rgba(26,74,46,0.3);
+    }
+
+    /* Animate in when section is visible */
+    .welcome-frame.in-view .wf-eyebrow,
+    .welcome-frame.in-view .wf-name,
+    .welcome-frame.in-view .wf-desc,
+    .welcome-frame.in-view .wf-divider,
+    .welcome-frame.in-view .wf-quote,
+    .welcome-frame.in-view .wf-btn {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Floating leaves */
+    .leaf {
+      position: absolute;
+      font-size: 2em;
+      opacity: 0.25;
+      pointer-events: none;
+      animation: leafFloat 6s ease-in-out infinite;
+    }
+    .leaf-1 { top: 10%; left: 5%; animation-delay: 0s; transform: rotate(-20deg); }
+    .leaf-2 { bottom: 15%; right: 6%; animation-delay: 2s; transform: rotate(30deg); }
+    .leaf-3 { top: 60%; left: 3%; animation-delay: 4s; transform: rotate(10deg) scaleX(-1); font-size: 1.5em; }
+
+    @keyframes leafFloat {
+      0%, 100% { transform: translateY(0) rotate(-20deg); }
+      50% { transform: translateY(-14px) rotate(-14deg); }
+    }
+
+    /* Responsive welcome frame */
+    @media (max-width: 768px) {
+      .wf-inner {
+        grid-template-columns: 1fr;
+        gap: 40px;
+        text-align: center;
+      }
+      .wf-photo { max-width: 280px; margin: 0 auto; }
+      .wf-photo-wrap { align-items: center; }
+      .wf-desc { max-width: 100%; }
+      .wf-quote { text-align: left; }
+      .wf-btn { margin: 0 auto; }
+      .wf-name { font-size: clamp(2em, 6vw, 3em); }
+      .welcome-frame { padding: 60px 24px; }
+    }
+
+    @media (max-width: 480px) {
+      .wf-photo { max-width: 240px; }
+      .welcome-frame { padding: 48px 16px; min-height: auto; }
+      .wf-name { font-size: clamp(1.8em, 8vw, 2.5em); }
+      .wf-desc { font-size: 0.9em; }
+      .leaf { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="petals"></canvas>
+
+  <section class="hero">
+    <!-- 🎬 Replace YOUR_VIDEO_HERE.mp4 with your actual video file -->
+    <video class="hero-video" autoplay muted loop playsinline poster="">
+      <source src="taho ulul.mp4" type="video/mp4">
+    </video>
+    <div class="hero-overlay"></div>
+    <div class="circle-frame"></div>
+    <div class="watermark">SAN ISIDRO LABRADOR</div>
+    <div class="deco-line left"></div>
+    <div class="deco-line right"></div>
+
+    <div class="hero-content">
+      <h1 class="hero-title">
+        TRIDUO
+        <em>2026</em>
+      </h1>
+      <p class="hero-tagline">Three Days of Faith, Fellowship & Celebration</p>
+    </div>
+
+    <div class="parish-badge">
+      <span>Patron Saint</span>
+      <strong>SAN Isidro Labrador</strong>
+    </div>
+
+    <div class="scroll-hint">↓ scroll</div>
+  </section>
+
+  <!-- WELCOME / PHOTO FRAME -->
+  <section class="welcome-frame">
+    <div class="wf-bg-text">LUTRINA</div>
+    <div class="wf-inner">
+      <!-- Left: Photo -->
+      <div class="wf-photo-wrap">
+        <div class="wf-photo-border"></div>
+        <div class="wf-photo" id="wf-photo">
+          <img src="ulol.jpg" alt="Your Photo" onerror="this.parentElement.classList.add('no-img')">
+          <div class="wf-photo-placeholder">
+            <span class="wf-ph-icon">👤</span>
+            <p>I-replace ang<br><strong>YOUR_PHOTO_HERE.jpg</strong><br>ng iyong picture</p>
+          </div>
+        </div>
+        <div class="wf-photo-tag">TRIDUO 2026</div>
+      </div>
+      <!-- Right: Text -->
+      <div class="wf-text">
+        <p class="wf-eyebrow">Welcome</p>
+        <h2 class="wf-name">Magandang<br>araw sa lahat!</h2>
+        <p class="wf-desc">
+          Sama-sama nating ipagdiwang ang tatlong araw ng pananampalataya,
+          pagkakaisa, at pagmamahal sa ating patron na si San Isidro Labrador.
+        </p>
+        <div class="wf-divider"></div>
+        <p class="wf-quote">&ldquo;Ang bawat hakbang ng bisita ay isang hakbang ng pag-asa.&rdquo;</p>
+        <a href="index.html" class="wf-btn">
+          <span>Tingnan ang Programa</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="leaf leaf-1">🌿</div>
+    <div class="leaf leaf-2">🌿</div>
+    <div class="leaf leaf-3">🍃</div>
+  </section>
+
+  <script>
+    // ===== FLOATING PETALS =====
+    const canvas = document.getElementById('petals');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+
+    const COLORS = [
+      'rgba(109,190,143,0.22)',
+      'rgba(232,184,75,0.18)',
+      'rgba(255,220,130,0.16)',
+      'rgba(255,255,255,0.1)',
+    ];
+
+    class Petal {
+      constructor(init = false) {
+        this.x = Math.random() * W;
+        this.y = init ? Math.random() * H : -20;
+        this.size = 5 + Math.random() * 10;
+        this.vy = 0.35 + Math.random() * 0.7;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.rot = Math.random() * Math.PI * 2;
+        this.rotV = (Math.random() - 0.5) * 0.035;
+        this.sway = Math.random() * Math.PI * 2;
+        this.swayS = 0.008 + Math.random() * 0.015;
+        this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      }
+
+      update() {
+        this.y += this.vy;
+        this.sway += this.swayS;
+        this.x += Math.sin(this.sway) * 0.7 + this.vx;
+        this.rot += this.rotV;
+        if (this.y > H + 20) { this.y = -20; this.x = Math.random() * W; }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rot);
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.size * 0.35, this.size, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    const petals = Array.from({ length: 35 }, () => new Petal(true));
+
+    (function loop() {
+      ctx.clearRect(0, 0, W, H);
+      petals.forEach(p => { p.update(); p.draw(); });
+      requestAnimationFrame(loop);
+    })();
+
+    // ===== WELCOME FRAME SCROLL TRIGGER =====
+    const welcomeFrame = document.querySelector('.welcome-frame');
+    if (welcomeFrame) {
+      const wfObserver = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          welcomeFrame.classList.add('in-view');
+          wfObserver.disconnect();
+        }
+      }, { threshold: 0.15 });
+      wfObserver.observe(welcomeFrame);
+    }
+
+    // ===== PARALLAX on mousemove (desktop only) =====
+    const heroContent = document.querySelector('.hero-content');
+    const watermark = document.querySelector('.watermark');
+
+    const isTouchDevice = () => window.matchMedia('(hover: none)').matches;
+
+    if (!isTouchDevice()) {
+      document.addEventListener('mousemove', (e) => {
+        const xRatio = (e.clientX / W - 0.5);
+        const yRatio = (e.clientY / H - 0.5);
+        heroContent.style.transform = `translate(${xRatio * -8}px, ${yRatio * -8}px)`;
+        watermark.style.transform = `translateX(calc(-50% + ${xRatio * 20}px))`;
+      });
+    }
+  </script>
+</body>
+</html>
